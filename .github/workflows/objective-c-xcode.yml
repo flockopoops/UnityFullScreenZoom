@@ -1,0 +1,167 @@
+name: Build UnityFullScreenZoom dylib
+
+
+
+on:
+
+  workflow_dispatch:
+  
+  push:
+  
+    paths:
+    
+      - "UnityFullScreenZoom.m"
+      
+      - "Makefile"
+      
+      - ".github/workflows/objective-c-xcode.yml"
+      
+
+
+jobs:
+
+  build:
+  
+    runs-on: macos-13
+    
+
+
+    steps:
+    
+      - name: Checkout repository
+      
+        uses: actions/checkout@v4
+        
+
+
+      - name: Install Theos and iOS SDK
+      
+        shell: bash
+        
+        run: |
+        
+          set -euo pipefail
+          
+          export THEOS="$HOME/theos"
+          
+          git clone --depth 1 --recursive https://github.com/theos/theos.git "$THEOS"
+          
+          git clone --depth 1 https://github.com/theos/sdks.git "$THEOS/sdks"
+          
+          echo "THEOS=$THEOS" >> "$GITHUB_ENV"
+          
+          echo "$THEOS/bin" >> "$GITHUB_PATH"
+          
+
+
+      - name: Build Objective-C tweak
+      
+        shell: bash
+        
+        run: |
+        
+          set -euo pipefail
+          
+          make clean || true
+          
+          make package FINALPACKAGE=1 THEOS="$THEOS"
+          
+
+
+      - name: Find dylib
+      
+        shell: bash
+        
+        run: |
+        
+          set -euo pipefail
+          
+          mkdir -p artifact
+          
+          find .theos packages -type f -name "UnityFullScreenZoom.dylib" -exec cp {} artifact/ \; 2>/dev/null || true
+          
+          if [ ! -s artifact/UnityFullScreenZoom.dylib ]; then
+          
+            for deb in packages/*.deb; do
+            
+              [ -f "$deb" ] || continue
+              
+              rm -rf /tmp/dylib-root
+              
+              mkdir -p /tmp/dylib-root
+              
+              dpkg-deb -x "$deb" /tmp/dylib-root
+              
+              find /tmp/dylib-root -type f -name "UnityFullScreenZoom.dylib" -exec cp {} artifact/ \;
+              
+            done
+            
+          fi
+          
+          test -s artifact/UnityFullScreenZoom.dylib
+          
+          file artifact/UnityFullScreenZoom.dylib
+          
+
+
+      - name: Upload dylib artifact
+      
+        uses: actions/upload-artifact@v4
+        
+        with:
+        
+          name: UnityFullScreenZoom-dylib
+          
+          path: artifact/UnityFullScreenZoom.dylib
+          
+          if-no-files-found: error
+          
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
